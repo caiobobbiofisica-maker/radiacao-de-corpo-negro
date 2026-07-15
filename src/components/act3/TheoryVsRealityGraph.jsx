@@ -8,24 +8,38 @@ export function TheoryVsRealityGraph() {
   // NOVO: Estado para controlar o filtro de visualização
   const [filter, setFilter] = useState('all'); // 'all', 'planck', 'classical'
 
-  const data = useMemo(() => {
+  // As três curvas precisam estar em radiância espectral (W·m⁻²·sr⁻¹·m⁻¹) para
+  // serem comparáveis: a de Rayleigh-Jeans em densidade de energia (8πkT/λ⁴)
+  // fica ~10⁶ vezes menor que a de Planck e não mostra a divergência.
+  const { data, yMax } = useMemo(() => {
     const points = [];
     const h = 6.626e-34; const c = 3e8; const k = 1.381e-23;
 
     for (let wl = 100; wl <= 3000; wl += 25) {
       const lambda = wl * 1e-9;
       const real = (2 * h * c * c) / (Math.pow(lambda, 5) * (Math.exp((h * c) / (lambda * k * temperature)) - 1));
-      const classical = (8 * Math.PI * k * temperature) / Math.pow(lambda, 4);
+      const classical = (2 * c * k * temperature) / Math.pow(lambda, 4);
       const wien = (2 * h * c * c) / Math.pow(lambda, 5) * Math.exp(-(h * c) / (lambda * k * temperature));
-      
+
       points.push({
         wavelength: wl,
         "Realidade (Planck)": real / 1e13,
-        "Clássica (R-J)": Math.min(classical / 1e13, 20),
+        "Clássica (R-J)": classical / 1e13,
         "Lei de Wien": wien / 1e13,
       });
     }
-    return points;
+
+    // Escala pelo pico de Planck: a R-J diverge (~10⁴ aqui) e precisa ser
+    // cortada, senão achata as outras duas curvas contra o eixo. O pico varia
+    // ~10² na faixa do slider, então o topo é arredondado para um dígito
+    // significativo — arredondar para inteiro esmagaria a curva a 3000 K.
+    const peak = Math.max(...points.map(p => p["Realidade (Planck)"]));
+    const mag = Math.pow(10, Math.floor(Math.log10(peak * 3)));
+    const limit = Number((Math.ceil((peak * 3) / mag) * mag).toPrecision(2));
+    return {
+      yMax: limit,
+      data: points.map(p => ({ ...p, "Clássica (R-J)": Math.min(p["Clássica (R-J)"], limit * 1.2) })),
+    };
   }, [temperature]);
 
   const renderLegend = (props) => {
@@ -72,7 +86,7 @@ export function TheoryVsRealityGraph() {
           <LineChart data={data} margin={{ top: 5, right: 20, left: -10, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
             <XAxis dataKey="wavelength" unit=" nm" stroke="#9CA3AF" label={{ value: 'Comprimento de Onda (nm)', position: 'insideBottom', offset: -10, fill: '#9CA3AF' }} />
-            <YAxis stroke="#9CA3AF" domain={[0, 'dataMax + 2']} />
+            <YAxis stroke="#9CA3AF" domain={[0, yMax]} allowDataOverflow />
             <Tooltip contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }} />
             <Legend content={renderLegend} />
             <ReferenceLine x={400} stroke="#a78bfa" strokeDasharray="3 3" label={{ value: 'UV', fill: '#a78bfa', position: 'insideTopLeft' }} />
