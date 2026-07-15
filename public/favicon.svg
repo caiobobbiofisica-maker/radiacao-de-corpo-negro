@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Cores de um corpo negro conforme aquece: do vermelho ao branco-azulado -->
+  <radialGradient id="corpoNegro" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#dbeafe" />
+    <stop offset="30%" stop-color="#fef3c7" />
+    <stop offset="55%" stop-color="#fb923c" />
+    <stop offset="78%" stop-color="#dc2626" />
+    <stop offset="100%" stop-color="#450a0a" />
+  </radialGradient>
+  <rect width="32" height="32" rx="6" fill="#0b1020" />
+  <circle cx="16" cy="16" r="11" fill="url(#corpoNegro)" />
+  <!-- Abertura da cavidade -->
+  <circle cx="16" cy="16" r="3.2" fill="#0b1020" />
+</svg>
